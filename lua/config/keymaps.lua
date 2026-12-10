@@ -107,10 +107,42 @@ end, { desc = "Next problem" })
 
 -- Mode visuel
 map("v", "<leader>c", "gc", { remap = true, desc = "Comment selection" })
-map("v", "<leader>rn", vim.lsp.buf.rename, { desc = "Rename symbol" })
-map("v", "<leader>rr", function()
+-- Rename avec aperçu en direct (inc-rename.nvim), normal + visuel
+map({ "n", "v" }, "<leader>rn", function()
+  local esc = vim.fn.mode():match("[vV\22]") and "<Esc>" or ""
+  return esc .. ":IncRename " .. vim.fn.expand("<cword>")
+end, { expr = true, desc = "Rename symbol (inc-rename)" })
+
+-- Refactoring (refactoring.nvim)
+-- Menu de tous les refactorings disponibles pour le contexte (normal ou sélection)
+map({ "n", "x" }, "<leader>rr", function()
+  require("refactoring").select_refactor()
+end, { desc = "Refactor menu" })
+-- Raccourcis directs (API récente : fonctions "operator", donc expr = true)
+-- En mode visuel : sélectionne puis <leader>re. En mode normal : <leader>re + un mouvement
+-- (ex. <leader>reip), ou <leader>ree pour la ligne courante.
+map({ "n", "x" }, "<leader>re", function()
+  return require("refactoring").extract_func()
+end, { expr = true, desc = "Extract function" })
+map("n", "<leader>ree", function()
+  return require("refactoring").extract_func() .. "_"
+end, { expr = true, desc = "Extract function (line)" })
+map({ "n", "x" }, "<leader>rE", function()
+  return require("refactoring").extract_func_to_file()
+end, { expr = true, desc = "Extract function to file" })
+map({ "n", "x" }, "<leader>rv", function()
+  return require("refactoring").extract_var()
+end, { expr = true, desc = "Extract variable" })
+map("n", "<leader>rvv", function()
+  return require("refactoring").extract_var() .. "_"
+end, { expr = true, desc = "Extract variable (line)" })
+map({ "n", "x" }, "<leader>ri", function()
+  return require("refactoring").inline_var()
+end, { expr = true, desc = "Inline variable" })
+-- Anciens refactorings proposés par le serveur LSP
+map({ "n", "x" }, "<leader>ra", function()
   vim.lsp.buf.code_action({ context = { only = { "refactor" } } })
-end, { desc = "Refactor" })
+end, { desc = "LSP refactor actions" })
 
 -- Rollback git d'une partie du fichier (nécessite gitsigns.nvim)
 map("v", "<leader>rc", function()
@@ -142,3 +174,104 @@ map("n", "<leader>sv", "<cmd>vsplit<cr>", { desc = "Split vertical" })
 map("n", "<leader>sh", "<cmd>split<cr>", { desc = "Split horizontal" })
 map("n", "<leader>sc", "<cmd>close<cr>", { desc = "Close current split" })
 map("n", "<leader>so", "<cmd>only<cr>", { desc = "Unsplit: keep only current window" })
+
+-- Historique git (diffview.nvim + gitsigns.nvim)
+map("n", "<leader>gf", "<cmd>DiffviewFileHistory %<cr>", { desc = "Git history: current file" })
+map("x", "<leader>gf", ":DiffviewFileHistory<CR>", { desc = "Git history: selection" })
+map("n", "<leader>gF", "<cmd>DiffviewFileHistory<cr>", { desc = "Git history: whole repo" })
+map("n", "<leader>gd", "<cmd>DiffviewOpen<cr>", { desc = "Git diff: working tree" })
+map("n", "<leader>gq", "<cmd>DiffviewClose<cr>", { desc = "Close Diffview" })
+map("n", "<leader>gb", "<cmd>Gitsigns blame_line<cr>", { desc = "Git blame: current line" })
+map("n", "<leader>gB", "<cmd>Gitsigns blame<cr>", { desc = "Git blame: whole file" })
+
+----------------------------------------------------------------------
+-- Debug (nvim-dap)
+----------------------------------------------------------------------
+-- Breakpoints
+map("n", "<leader>db", function()
+  require("dap").toggle_breakpoint()
+end, { desc = "Debug: toggle breakpoint" })
+map("n", "<leader>dB", function()
+  require("dap").set_breakpoint(vim.fn.input("Breakpoint condition: "))
+end, { desc = "Debug: conditional breakpoint" })
+map("n", "<leader>dL", function()
+  require("dap").set_breakpoint(nil, nil, vim.fn.input("Log message: "))
+end, { desc = "Debug: log point" })
+map("n", "<leader>dC", function()
+  require("dap").clear_breakpoints()
+end, { desc = "Debug: clear all breakpoints" })
+
+-- Exécution
+map("n", "<leader>dc", function()
+  require("dap").continue()
+end, { desc = "Debug: start / continue" })
+map("n", "<leader>dl", function()
+  require("dap").run_last()
+end, { desc = "Debug: run last" })
+map("n", "<leader>dr", function()
+  require("dap").run_to_cursor()
+end, { desc = "Debug: run to cursor" })
+map("n", "<leader>dp", function()
+  require("dap").pause()
+end, { desc = "Debug: pause" })
+map("n", "<leader>dt", function()
+  require("dap").terminate()
+end, { desc = "Debug: terminate" })
+
+-- Pas à pas
+map("n", "<leader>dn", function()
+  require("dap").step_over()
+end, { desc = "Debug: step over" })
+map("n", "<leader>di", function()
+  require("dap").step_into()
+end, { desc = "Debug: step into" })
+map("n", "<leader>do", function()
+  require("dap").step_out()
+end, { desc = "Debug: step out" })
+
+-- Même chose sur les touches de fonction (sur Mac, peut demander fn)
+map("n", "<F5>", function()
+  require("dap").continue()
+end, { desc = "Debug: start / continue" })
+map("n", "<F10>", function()
+  require("dap").step_over()
+end, { desc = "Debug: step over" })
+map("n", "<F11>", function()
+  require("dap").step_into()
+end, { desc = "Debug: step into" })
+map("n", "<S-F11>", function()
+  require("dap").step_out()
+end, { desc = "Debug: step out" })
+
+-- Pile d'appels
+map("n", "<leader>dk", function()
+  require("dap").up()
+end, { desc = "Debug: stack frame up" })
+map("n", "<leader>dj", function()
+  require("dap").down()
+end, { desc = "Debug: stack frame down" })
+
+-- Interface et inspection
+map("n", "<leader>dR", function()
+  require("dap").repl.toggle()
+end, { desc = "Debug: toggle REPL" })
+map("n", "<leader>du", function()
+  local ok, ui = pcall(require, "dapui")
+  if ok then
+    ui.toggle()
+  else
+    vim.notify("nvim-dap-ui n'est pas installé", vim.log.levels.WARN)
+  end
+end, { desc = "Debug: toggle UI" })
+-- Évaluer l'expression sous le curseur (ou la sélection)
+map({ "n", "v" }, "<leader>de", function()
+  local ok, ui = pcall(require, "dapui")
+  if ok then
+    ui.eval()
+  else
+    require("dap.ui.widgets").hover()
+  end
+end, { desc = "Debug: evaluate expression" })
+map("n", "<leader>dw", function()
+  require("dap.ui.widgets").hover()
+end, { desc = "Debug: hover variable" })
